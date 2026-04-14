@@ -20,7 +20,7 @@ arrow = "53"
 clap = { version = "4.4", features = ["derive"] }
 argon2 = "0.5"
 totp-rs = { version = "5.7", features = ["qr"] }
-rand = "0.8"
+rand = "0.9"
 base64 = "0.22"
 
 [dev-dependencies]
