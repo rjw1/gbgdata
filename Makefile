@@ -26,6 +26,13 @@ db-up:
 db-down:
 	docker compose -f docker-compose.test.yml down
 
+db-backup:
+	@TIMESTAMP=$$(date +%Y%m%d_%H%M%S); \
+	FILENAME="gbgdata_backup_$${TIMESTAMP}.sql"; \
+	echo "Creating backup: $${FILENAME}..."; \
+	docker exec -t gbgdata-db-1 pg_dumpall -c -U user > $${FILENAME}; \
+	echo "Backup created: $${FILENAME}"
+
 # SQLx offline mode preparation
 sqlx-prepare:
 	@set -e; trap 'cd $(CURDIR) && $(MAKE) db-down' EXIT; \
