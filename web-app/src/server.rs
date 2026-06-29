@@ -1151,6 +1151,12 @@ pub async fn add_pub_photo(
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
+    if !flickr_info.is_cc_licensed {
+        return Err(ServerFnError::new(
+            "Only Creative Commons licensed photos can be added.",
+        ));
+    }
+
     // Use query (non-macro) to avoid issues with macros and nullable bools
     sqlx::query(
         r#"INSERT INTO pub_photos (pub_id, user_id, flickr_id, image_url, owner_name, license_type, license_url, original_url, is_cc_licensed)
