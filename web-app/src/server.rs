@@ -1840,7 +1840,7 @@ pub async fn create_invite(role: String) -> Result<Uuid, ServerFnError> {
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
-    if admin.role != "admin" {
+    if admin.role != "admin" && admin.role != "owner" {
         return Err(ServerFnError::new("Unauthorized"));
     }
 
@@ -1917,7 +1917,7 @@ pub async fn revoke_invite(invite_id: Uuid) -> Result<(), ServerFnError> {
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
-    if admin.role != "admin" {
+    if admin.role != "admin" && admin.role != "owner" {
         return Err(ServerFnError::new("Unauthorized"));
     }
 
