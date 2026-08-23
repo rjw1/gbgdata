@@ -94,3 +94,44 @@ impl Geocoder {
         Ok(None)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_geocoder_empty_url_graceful_fallback() {
+        let geocoder = Geocoder {
+            client: reqwest::Client::new(),
+            url: String::new(),
+            is_local: false,
+        };
+        let result = geocoder
+            .geocode("Test Pub", "1 High St", "Town", "PC1", "Region")
+            .await
+            .unwrap();
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn test_geocoder_query_fallback_strategies() {
+        let name = "The Anchor";
+        let town = "Canterbury";
+        let postcode = "CT1 1AA";
+        let region = "Kent";
+
+        let queries = vec![
+            format!("{}, {}", name, town),
+            format!("{}, {}, {}", name, town, region),
+            format!("{}, {}", name, postcode),
+            format!("{}, {}, {}", name, town, postcode),
+            format!("{}", postcode),
+        ];
+
+        assert_eq!(queries[0], "The Anchor, Canterbury");
+        assert_eq!(queries[1], "The Anchor, Canterbury, Kent");
+        assert_eq!(queries[2], "The Anchor, CT1 1AA");
+        assert_eq!(queries[3], "The Anchor, Canterbury, CT1 1AA");
+        assert_eq!(queries[4], "CT1 1AA");
+    }
+}

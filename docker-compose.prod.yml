@@ -15,9 +15,7 @@ services:
       - db-data:/var/lib/postgresql/data
 
   web:
-    build:
-      context: .
-      dockerfile: web-app/Dockerfile
+    image: ghcr.io/rjw1/gbgdata:latest
     restart: always
     environment:
       - DATABASE_URL=postgres://${DB_USER:-user}:${DB_PASSWORD:-password}@db:5432/${DB_NAME:-gbgdata}
@@ -43,6 +41,25 @@ services:
       - with-geocoding
     volumes:
       - nominatim-data:/var/lib/postgresql/14/main
+
+  db-backup:
+    image: prodrigestivill/postgres-backup-local:15
+    restart: always
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_DB=${DB_NAME:-gbgdata}
+      - POSTGRES_USER=${DB_USER:-user}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-password}
+      - SCHEDULE=@daily
+      - BACKUP_KEEP_DAYS=7
+      - BACKUP_KEEP_WEEKS=4
+      - BACKUP_KEEP_MONTHS=6
+      - HEALTHCHECK_PORT=8080
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   nominatim-data:

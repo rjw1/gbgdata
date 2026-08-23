@@ -1151,6 +1151,12 @@ pub async fn add_pub_photo(
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
+    if !flickr_info.is_cc_licensed {
+        return Err(ServerFnError::new(
+            "Only Creative Commons licensed photos can be added.",
+        ));
+    }
+
     // Use query (non-macro) to avoid issues with macros and nullable bools
     sqlx::query(
         r#"INSERT INTO pub_photos (pub_id, user_id, flickr_id, image_url, owner_name, license_type, license_url, original_url, is_cc_licensed)
@@ -1840,7 +1846,7 @@ pub async fn create_invite(role: String) -> Result<Uuid, ServerFnError> {
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
-    if admin.role != "admin" {
+    if admin.role != "admin" && admin.role != "owner" {
         return Err(ServerFnError::new("Unauthorized"));
     }
 
@@ -1917,7 +1923,7 @@ pub async fn revoke_invite(invite_id: Uuid) -> Result<(), ServerFnError> {
         .await
         .ok_or_else(|| ServerFnError::new("Unauthorized"))?;
 
-    if admin.role != "admin" {
+    if admin.role != "admin" && admin.role != "owner" {
         return Err(ServerFnError::new("Unauthorized"));
     }
 

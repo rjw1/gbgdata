@@ -233,11 +233,11 @@ pub fn PubDetail() -> impl IntoView {
                                             </div>
                                         </div>
 
-                                        <Suspense fallback=|| ()>
+                                        <Transition fallback=|| ()>
                                             <Show when=move || matches!(user.get(), Some(Ok(Some(_))))>
                                                 <div class="stats-card my-activity-card">
                                                     <h2>"My Activity"</h2>
-                                                    <Suspense fallback=|| view! { <p>"Loading activity..."</p> }>
+                                                    <Transition fallback=|| view! { <p>"Loading activity..."</p> }>
                                                         {move || {
                                                             visit_status.get().map(|res| {
                                                                 let has_visited = res.unwrap_or(false);
@@ -251,10 +251,10 @@ pub fn PubDetail() -> impl IntoView {
                                                                 }
                                                             })
                                                         }}
-                                                    </Suspense>
+                                                    </Transition>
                                                 </div>
                                             </Show>
-                                        </Suspense>
+                                        </Transition>
 
                                         <Suspense fallback=|| view! { <p>"Loading photos..."</p> }>
                                             {move || photos.get().map(|res| {

@@ -39,3 +39,27 @@ fn test_csv_empty_data() {
     // Should only contain header row (and maybe a trailing newline)
     assert_eq!(csv_str.lines().count(), 1);
 }
+
+#[test]
+fn test_parquet_export_roundtrip() {
+    use crate::export::ssr_export::pub_list_to_parquet;
+    let pub_data = vec![PubDetail {
+        id: Uuid::new_v4(),
+        name: "The Parquet Pub".to_string(),
+        address: "456 Oak Road".to_string(),
+        town: "Manchester".to_string(),
+        region: "Greater Manchester".to_string(),
+        postcode: "M1 1AA".to_string(),
+        closed: false,
+        lat: Some(53.48),
+        lon: Some(-2.24),
+        current_streak: 5,
+        streak_rank: 2,
+        total_years: 15,
+        entries_rank: 8,
+        ..Default::default()
+    }];
+    let parquet_bytes = pub_list_to_parquet(pub_data).unwrap();
+    assert!(!parquet_bytes.is_empty());
+    assert_eq!(&parquet_bytes[0..4], b"PAR1");
+}

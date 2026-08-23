@@ -7,6 +7,9 @@ target/
 # Data and Logs
 *.xlsx
 *.sql
+full_backup.sql
+gbgdata_backup_*.sql
+backups/
 pubs.json
 *.log
 !migrations/*.sql

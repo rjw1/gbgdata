@@ -111,20 +111,32 @@ pub fn App() -> impl IntoView {
 fn RouterContent() -> impl IntoView {
     let user = Resource::new(|| (), |_| crate::server::get_current_user());
     let site_settings = Resource::new(|| (), |_| crate::server::get_site_settings());
-    let navigate = leptos_router::hooks::use_navigate();
+    let navigate: Option<std::rc::Rc<dyn Fn(&str, leptos_router::NavigateOptions)>> = {
+        #[cfg(feature = "hydrate")]
+        {
+            let nav = leptos_router::hooks::use_navigate();
+            Some(std::rc::Rc::new(move |path, options| nav(path, options)))
+        }
+        #[cfg(not(feature = "hydrate"))]
+        {
+            None
+        }
+    };
     let location = leptos_router::hooks::use_location();
 
     let nav_totp = navigate.clone();
     let loc_totp = location.clone();
     Effect::new(move |_| {
-        if let Some(Ok(Some(u))) = user.get() {
-            let path = loc_totp.pathname.get();
-            if !u.totp_setup_completed
-                && path != "/setup-2fa"
-                && path != "/login"
-                && path != "/about"
-            {
-                nav_totp("/setup-2fa", Default::default());
+        if let Some(ref nav) = nav_totp {
+            if let Some(Ok(Some(u))) = user.get() {
+                let path = loc_totp.pathname.get();
+                if !u.totp_setup_completed
+                    && path != "/setup-2fa"
+                    && path != "/login"
+                    && path != "/about"
+                {
+                    nav("/setup-2fa", Default::default());
+                }
             }
         }
     });
@@ -132,12 +144,14 @@ fn RouterContent() -> impl IntoView {
     let nav_private = navigate.clone();
     let loc_private = location.clone();
     Effect::new(move |_| {
-        if let (Some(Ok(s)), Some(Ok(user_opt))) = (site_settings.get(), user.get()) {
-            if s.private_mode && user_opt.is_none() {
-                let path = loc_private.pathname.get();
-                let allowed_prefixes = ["/login", "/register", "/about"];
-                if !allowed_prefixes.iter().any(|p| path.starts_with(p)) {
-                    nav_private("/login", Default::default());
+        if let Some(ref nav) = nav_private {
+            if let (Some(Ok(s)), Some(Ok(user_opt))) = (site_settings.get(), user.get()) {
+                if s.private_mode && user_opt.is_none() {
+                    let path = loc_private.pathname.get();
+                    let allowed_prefixes = ["/login", "/register", "/about"];
+                    if !allowed_prefixes.iter().any(|p| path.starts_with(p)) {
+                        nav("/login", Default::default());
+                    }
                 }
             }
         }

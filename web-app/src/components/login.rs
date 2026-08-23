@@ -63,7 +63,26 @@ pub fn LoginForm() -> impl IntoView {
     // Handle passkey success
     Effect::new(move |_| {
         if let Some(Ok(true)) = finish_passkey_auth.value().get() {
-            navigate("/admin", Default::default());
+            #[cfg(feature = "hydrate")]
+            {
+                use wasm_bindgen_futures::spawn_local;
+                let nav = navigate.clone();
+                spawn_local(async move {
+                    if let Ok(Some(u)) = crate::server::get_current_user().await {
+                        if u.role == "admin" || u.role == "owner" {
+                            nav("/admin", Default::default());
+                        } else {
+                            nav("/", Default::default());
+                        }
+                    } else {
+                        nav("/", Default::default());
+                    }
+                });
+            }
+            #[cfg(not(feature = "hydrate"))]
+            {
+                let _ = navigate;
+            }
         }
     });
 
@@ -134,7 +153,26 @@ pub fn TotpChallenge(user_id: Uuid) -> impl IntoView {
 
     Effect::new(move |_| {
         if let Some(Ok(true)) = verify_action.value().get() {
-            navigate("/admin", Default::default());
+            #[cfg(feature = "hydrate")]
+            {
+                use wasm_bindgen_futures::spawn_local;
+                let nav = navigate.clone();
+                spawn_local(async move {
+                    if let Ok(Some(u)) = crate::server::get_current_user().await {
+                        if u.role == "admin" || u.role == "owner" {
+                            nav("/admin", Default::default());
+                        } else {
+                            nav("/", Default::default());
+                        }
+                    } else {
+                        nav("/", Default::default());
+                    }
+                });
+            }
+            #[cfg(not(feature = "hydrate"))]
+            {
+                let _ = navigate;
+            }
         }
     });
 

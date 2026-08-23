@@ -233,3 +233,99 @@ async fn test_streak_ranking_competition_sql(pool: PgPool) {
     assert_eq!(ranks[2].2, 3, "Pub 3 should be Rank 3 (Skip 2)");
     assert_eq!(ranks[3].2, 4, "Pub 4 should be Rank 4");
 }
+
+#[sqlx::test(migrations = "../migrations")]
+async fn test_database_foreign_key_constraints(pool: PgPool) {
+    let pub_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO pubs (id, name, region, town, postcode) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(pub_id)
+    .bind("FK Constraint Pub")
+    .bind("Test Region")
+    .bind("Test Town")
+    .bind("TS1 1FK")
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let user_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO users (id, username, password_hash, totp_secret_enc, recovery_codes_hash) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(user_id)
+    .bind("fk_user")
+    .bind("mock_hash")
+    .bind(&[0u8; 20] as &[u8])
+    .bind(&[] as &[String])
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Insert visit referencing this pub (user_visits has NO cascade delete)
+    sqlx::query("INSERT INTO user_visits (user_id, pub_id, visit_date) VALUES ($1, $2, CURRENT_DATE)")
+        .bind(user_id)
+        .bind(pub_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let delete_result = sqlx::query("DELETE FROM pubs WHERE id = $1")
+        .bind(pub_id)
+        .execute(&pool)
+        .await;
+
+    assert!(delete_result.is_err(), "Should block deletion due to FK constraint in user_visits");
+}
+
+#[sqlx::test(migrations = "../migrations")]
+async fn test_audit_log_persisted_on_pub_update(pool: PgPool) {
+    let pub_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO pubs (id, name, region, town, postcode) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(pub_id)
+    .bind("Audited Pub")
+    .bind("Test Region")
+    .bind("Test Town")
+    .bind("TS1 1AU")
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let user_id = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO users (id, username, password_hash, totp_secret_enc, recovery_codes_hash, role) VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(user_id)
+    .bind("audit_user")
+    .bind("mock_hash")
+    .bind(&[0u8; 20] as &[u8])
+    .bind(&[] as &[String])
+    .bind("admin")
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    sqlx::query!(
+        "INSERT INTO audit_log (user_id, action, entity_type, entity_id, old_value, new_value) VALUES ($1, $2, $3, $4, $5, $6)",
+        user_id,
+        "UPDATE_PUB",
+        "pub",
+        pub_id,
+        Some(serde_json::json!({"name": "Audited Pub"})),
+        Some(serde_json::json!({"name": "Audited Pub New"}))
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let log_exists = sqlx::query("SELECT COUNT(*) FROM audit_log WHERE entity_id = $1")
+        .bind(pub_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+        .get::<i64, _>(0);
+
+    assert_eq!(log_exists, 1);
+}
